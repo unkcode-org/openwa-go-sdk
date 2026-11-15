@@ -1,9 +1,9 @@
 # OpenWA Go SDK
 
-Cliente HTTP Go para el contrato OpenWA `0.30.1`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
+Cliente HTTP Go para el contrato OpenWA `0.30.2`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
 
 ```sh
-go get github.com/unkcode-org/openwa-go-sdk@v0.5.1
+go get github.com/unkcode-org/openwa-go-sdk@v0.5.2
 ```
 
 Si el repositorio es privado, el consumidor necesita acceso Git y una configuración
@@ -76,7 +76,7 @@ result, err := client.SendDocument(ctx, sessionID, openwa.DocumentMessage{
 })
 ```
 
-`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.30.1 devuelve ese ID en formato `<phone>@c.us` en ambos motores.
+`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.30.2 devuelve ese ID en formato `<phone>@c.us` en ambos motores.
 
 ### Imágenes y webhooks
 
@@ -149,10 +149,10 @@ Para cada cliente/ambiente, persistir la identidad de su sesión. Las claves res
 
 ## Contrato fijado
 
-- Fuente: [OpenWA v0.30.1 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.30.1/openapi.json).
-- Versión declarada: `0.30.1`.
+- Fuente: [OpenWA v0.30.2 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.30.2/openapi.json).
+- Versión declarada: `0.30.2`.
 - Copia exacta: `testdata/openapi.json`.
-- SHA-256: `1f0c3ba6f7be80a44f2f27ab881531a291563182ea04c240279014adcd015afe`.
+- SHA-256: `3a22a7cf99c8c9f2e167430a86fd47e54398ad7ce16af63dda5f733c00be8ced`.
 
 Los tests verifican el hash y los nombres de campos/operaciones soportados. No representan una prueba contra una instancia real ni garantizan compatibilidad con otras versiones.
 
@@ -254,10 +254,12 @@ La aplicación debe:
 Ni Run ni Reconcile llaman a métodos de envío. El cambio no altera la política
 sin reintentos automáticos de mensajes.
 
-## Compatibilidad con OpenWA 0.30.1
+## Compatibilidad con OpenWA 0.30.2
 
-El SDK v0.5.1 fija el contrato de OpenWA 0.30.1. Frente a OpenWA 0.30.0, el único cambio en el OpenAPI es `info.version`.
+El SDK v0.5.2 fija el contrato de OpenWA 0.30.2. Frente a OpenWA 0.30.1, el único cambio en el OpenAPI es `info.version`.
+
+En el servidor, Baileys ahora emite el evento `poll.vote` cuando el mensaje original de la encuesta sigue en el almacén de la sesión. Los votos anteriores no se recuperan. Ambos motores limitan el evento a 32 opciones seleccionadas y a 1024 caracteres por opción y por nombre de encuesta. Consultar las [notas de OpenWA v0.30.2](https://github.com/rmyndharis/OpenWA/releases/tag/v0.30.2).
 
 El SDK cubre únicamente las operaciones listadas arriba y las de ciclo de vida y configuración; no implementa toda la API. `CustomLinkPreview` admite `ThumbnailURL` y `ThumbnailBase64` (si se envían ambos, el gateway prioriza base64). La URL de imagen la descarga el gateway y debe tratarse como dato no confiable. `RestrictionPasskeyRequired` identifica una solicitud de passkey; se conservan valores desconocidos. Los códigos de vinculación requieren entre 6 y 15 dígitos.
 
-Revisar antes de actualizar el servidor desde 0.23.4: crear sesiones con proxy requiere clave ADMIN, comprobar números requiere al menos OPERATOR y el rechazo por alcance responde 403 en vez de 401. `ProxyType` está obsoleto y lo determina el esquema de `ProxyURL`. Hay validaciones más estrictas, migraciones y condiciones de rollback entre versiones; consultar las [notas de actualización](https://github.com/rmyndharis/OpenWA/blob/v0.30.1/docs/14-migration-guide.md) y probar en staging con copias de seguridad. Este SDK no garantiza compatibilidad automática de todas las integraciones ni realiza el despliegue.
+Revisar antes de actualizar el servidor desde 0.23.4: crear sesiones con proxy requiere clave ADMIN, comprobar números requiere al menos OPERATOR y el rechazo por alcance responde 403 en vez de 401. `ProxyType` está obsoleto y lo determina el esquema de `ProxyURL`. Hay validaciones más estrictas, migraciones y condiciones de rollback entre versiones; consultar las [notas de actualización](https://github.com/rmyndharis/OpenWA/blob/v0.30.2/docs/14-migration-guide.md) y probar en staging con copias de seguridad. Este SDK no garantiza compatibilidad automática de todas las integraciones ni realiza el despliegue.
