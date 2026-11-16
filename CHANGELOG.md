@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0 — 2026-11-15
+
+- Pin the OpenWA 0.30.3 contract and expose the session-level link preview default on create, read and update.
+
 ## v0.5.2 — 2026-11-15
 
 - Update the pinned OpenAPI snapshot to OpenWA 0.30.2. Only `info.version` changed.

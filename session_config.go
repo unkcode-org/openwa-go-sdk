@@ -11,6 +11,7 @@ func (v ConfigValue[T]) MarshalJSON() ([]byte, error) { return json.Marshal(v.Va
 // SessionConfigPatch merges supplied fields. A nonnil ConfigValue with nil Value
 // restores the gateway default. Reconnect changes apply on the next start.
 type SessionConfigPatch struct {
+	LinkPreview          *ConfigValue[bool] `json:"linkPreview,omitempty"`
 	AutoRejectCalls      *ConfigValue[bool] `json:"autoRejectCalls,omitempty"`
 	MaxReconnectAttempts *ConfigValue[int]  `json:"maxReconnectAttempts,omitempty"`
 	ReconnectBaseDelay   *ConfigValue[int]  `json:"reconnectBaseDelay,omitempty"`
@@ -19,13 +20,16 @@ type SessionConfigPatch struct {
 // EffectiveSessionConfig is the gateway's current tunable configuration.
 // Nil MaxReconnectAttempts means unlimited; zero disables reconnection.
 type EffectiveSessionConfig struct {
-	AutoRejectCalls      bool `json:"autoRejectCalls"`
-	MaxReconnectAttempts *int `json:"maxReconnectAttempts"`
-	ReconnectBaseDelay   int  `json:"reconnectBaseDelay"`
+	// Nil LinkPreview means the gateway uses the engine default.
+	LinkPreview          *bool `json:"linkPreview"`
+	AutoRejectCalls      bool  `json:"autoRejectCalls"`
+	MaxReconnectAttempts *int  `json:"maxReconnectAttempts"`
+	ReconnectBaseDelay   int   `json:"reconnectBaseDelay"`
 }
 
 func decodeSessionConfig(raw json.RawMessage) (*EffectiveSessionConfig, error) {
 	var wire struct {
+		LinkPreview          *bool           `json:"linkPreview"`
 		AutoRejectCalls      *bool           `json:"autoRejectCalls"`
 		MaxReconnectAttempts json.RawMessage `json:"maxReconnectAttempts"`
 		ReconnectBaseDelay   *int            `json:"reconnectBaseDelay"`
@@ -37,5 +41,10 @@ func decodeSessionConfig(raw json.RawMessage) (*EffectiveSessionConfig, error) {
 	if json.Unmarshal(wire.MaxReconnectAttempts, &cap) != nil || cap != nil && (*cap < 0 || *cap > 20) || *wire.ReconnectBaseDelay < 1000 || *wire.ReconnectBaseDelay > 300000 {
 		return nil, ErrInvalidResponse
 	}
-	return &EffectiveSessionConfig{AutoRejectCalls: *wire.AutoRejectCalls, MaxReconnectAttempts: cap, ReconnectBaseDelay: *wire.ReconnectBaseDelay}, nil
+	return &EffectiveSessionConfig{
+		AutoRejectCalls:      *wire.AutoRejectCalls,
+		MaxReconnectAttempts: cap,
+		ReconnectBaseDelay:   *wire.ReconnectBaseDelay,
+		LinkPreview:          wire.LinkPreview,
+	}, nil
 }

@@ -79,6 +79,7 @@ func TestLifecycleRejectionsNeverRetry(t *testing.T) {
 	}
 }
 func TestProxyAndConfigPatch(t *testing.T) {
+	b := false
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]json.RawMessage
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -87,23 +88,27 @@ func TestProxyAndConfigPatch(t *testing.T) {
 			if string(body["proxyUrl"]) != `"socks5://user:pass@proxy:1080"` || string(body["proxyType"]) != `"socks5"` {
 				t.Error("proxy lost")
 			}
+			if string(body["config"]) != `{"linkPreview":false}` {
+				t.Error("create lost linkPreview false")
+			}
 			w.WriteHeader(201)
 			fmt.Fprint(w, sessionJSON)
 		case "/api/sessions/session-1/config":
 			if r.Method == "PATCH" {
-				if string(body["maxReconnectAttempts"]) != "null" || string(body["autoRejectCalls"]) != "false" || body["reconnectBaseDelay"] != nil {
+				if string(body["maxReconnectAttempts"]) != "null" || string(body["autoRejectCalls"]) != "false" || body["reconnectBaseDelay"] != nil || string(body["linkPreview"]) != "null" {
 					t.Errorf("patch lost null/false/omission: %s", body)
 				}
+				fmt.Fprint(w, `{"autoRejectCalls":false,"maxReconnectAttempts":null,"reconnectBaseDelay":5000,"linkPreview":null}`)
+				return
 			}
 			fmt.Fprint(w, `{"autoRejectCalls":false,"maxReconnectAttempts":null,"reconnectBaseDelay":5000}`)
 		}
 	})
-	if _, e := c.CreateSession(context.Background(), CreateSessionInput{Name: "test-session", ProxyURL: "socks5://user:pass@proxy:1080", ProxyType: ProxyTypeSOCKS5}); e != nil {
+	if _, e := c.CreateSession(context.Background(), CreateSessionInput{Name: "test-session", ProxyURL: "socks5://user:pass@proxy:1080", ProxyType: ProxyTypeSOCKS5, Config: &SessionConfig{LinkPreview: &b}}); e != nil {
 		t.Fatal(e)
 	}
-	b := false
-	cfg, e := c.UpdateSessionConfig(context.Background(), "session-1", SessionConfigPatch{AutoRejectCalls: &ConfigValue[bool]{Value: &b}, MaxReconnectAttempts: &ConfigValue[int]{}})
-	if e != nil || cfg.MaxReconnectAttempts != nil || cfg.AutoRejectCalls {
+	cfg, e := c.UpdateSessionConfig(context.Background(), "session-1", SessionConfigPatch{AutoRejectCalls: &ConfigValue[bool]{Value: &b}, MaxReconnectAttempts: &ConfigValue[int]{}, LinkPreview: &ConfigValue[bool]{}})
+	if e != nil || cfg.MaxReconnectAttempts != nil || cfg.AutoRejectCalls || cfg.LinkPreview != nil {
 		t.Fatalf("cfg=%v err=%v", cfg, e)
 	}
 	if _, e = c.GetSessionConfig(context.Background(), "session-1"); e != nil {

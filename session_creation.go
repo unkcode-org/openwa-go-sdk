@@ -9,6 +9,8 @@ type CreateSessionInput struct {
 }
 
 type SessionConfig struct {
+	// LinkPreview sets the default for text and template sends without a request-level preference.
+	LinkPreview          *bool `json:"linkPreview,omitempty"`
 	AutoRejectCalls      *bool `json:"autoRejectCalls,omitempty"`
 	MaxReconnectAttempts *int  `json:"maxReconnectAttempts,omitempty"`
 	ReconnectBaseDelay   *int  `json:"reconnectBaseDelay,omitempty"`
