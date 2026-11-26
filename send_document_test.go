@@ -72,3 +72,10 @@ func TestDocumentLimitAcceptsExactDecodedLength(t *testing.T) {
 		}
 	}
 }
+
+func TestSendDocumentConflictOutcomes(t *testing.T) {
+	testSendConflictOutcomes(t, func(c *Client) error {
+		_, err := c.SendDocument(context.Background(), "session-1", DocumentMessage{ChatID: "123@c.us", URL: "https://example.com/doc.pdf"})
+		return err
+	})
+}

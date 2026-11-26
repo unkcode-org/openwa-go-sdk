@@ -1,9 +1,9 @@
 # OpenWA Go SDK
 
-Cliente HTTP Go para el contrato OpenWA `0.30.3`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
+Cliente HTTP Go para el contrato OpenWA `0.32.1`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
 
 ```sh
-go get github.com/unkcode-org/openwa-go-sdk@v0.6.0
+go get github.com/unkcode-org/openwa-go-sdk@v0.6.1
 ```
 
 Si el repositorio es privado, el consumidor necesita acceso Git y una configuración
@@ -125,7 +125,9 @@ if errors.Is(err, context.DeadlineExceeded) {
 | Caso de envío | Resultado |
 | --- | --- |
 | Configuración/input inválido, límite local o contexto ya cancelado | Fallo local anterior al dispatch; no se clasifica como resultado incierto. |
-| Respuesta HTTP 4xx, excepto 408 | `APIError`: el gateway rechazó el request. No significa que repetir vaya a resolverlo. |
+| Respuesta HTTP 4xx, excepto 408 y 409 | `APIError`: el gateway rechazó el request. No significa que repetir vaya a resolverlo. |
+| HTTP 409 con `ENGINE_PAGE_RELOADING` | `APIError`: rechazo anterior al envío por recarga de WhatsApp Web. No se reintenta automáticamente. |
+| HTTP 409 con otro código o sin código | `SendError` con `ErrOutcomeUnknown`; reconciliar antes de reenviar. |
 | HTTP 408/5xx u otro estado inesperado | `SendError`, identificable con `errors.Is(err, ErrOutcomeUnknown)`; conserva el `APIError`. |
 | Fallo de transporte, cancelación/timeout tras dispatch, respuesta truncada, demasiado grande o inválida | `SendError` con resultado incierto. |
 | HTTP 201 con `messageId` y `timestamp` válidos | Aceptación confirmada por el gateway; no confirma entrega ni lectura. |
@@ -149,10 +151,10 @@ Para cada cliente/ambiente, persistir la identidad de su sesión. Las claves res
 
 ## Contrato fijado
 
-- Fuente: [OpenWA v0.30.3 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.30.3/openapi.json).
-- Versión declarada: `0.30.3`.
+- Fuente: [OpenWA v0.32.1 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.32.1/openapi.json).
+- Versión declarada: `0.32.1`.
 - Copia exacta: `testdata/openapi.json`.
-- SHA-256: `5772fe47ff98a05a49c238fb27dad9acb2042ced4695716adfc374d2096443c0`.
+- SHA-256: `636af03ee1e4c430e5b4f08ad0a2deb3e3cc59330febe29a71160ade2299c37b`.
 
 Los tests verifican el hash y los nombres de campos/operaciones soportados. No representan una prueba contra una instancia real ni garantizan compatibilidad con otras versiones.
 
@@ -254,7 +256,17 @@ La aplicación debe:
 Ni Run ni Reconcile llaman a métodos de envío. El cambio no altera la política
 sin reintentos automáticos de mensajes.
 
-## Compatibilidad con OpenWA 0.30.3
+## Compatibilidad con OpenWA 0.32.1 (v0.6.1)
+
+El contrato fijado se actualiza de 0.30.3 a 0.32.1 únicamente para las operaciones existentes. Los modelos actuales siguen siendo compatibles: los campos numéricos de configuración y reintentos de webhooks ya usan enteros; para borrar el secreto de un webhook se sigue enviando una cadena vacía.
+
+Un envío puede responder HTTP 409 después de que su primer intento haya corrido. El SDK conserva ese resultado como `ErrOutcomeUnknown`, incluso al envolver el error, y mantiene el `APIError` accesible. Solo el código documentado `ENGINE_PAGE_RELOADING` distingue un rechazo previo al envío; los códigos desconocidos o ausentes se tratan conservadoramente. No se interpreta el texto remoto ni se reintenta.
+
+`StopSession` también registra la intención de detener una sesión sin motor cargado: el gateway no la inicia automáticamente tras reiniciar hasta recibir un start explícito. Los errores 503 de logout siguen exponiéndose como `APIError`.
+
+Actualizar el SDK no actualiza el servidor. Para migrar el servidor a 0.32.1, revisar los cambios acumulados de permisos, estadísticas, configuración de WhatsApp Web y apagado en las [notas de 0.32.0](https://github.com/rmyndharis/OpenWA/releases/tag/v0.32.0).
+
+### Soporte incorporado en v0.6.0
 
 El SDK v0.6.0 fija el contrato de OpenWA 0.30.3. `SessionConfig.LinkPreview` y `SessionConfigPatch.LinkPreview` configuran la vista previa predeterminada para envíos de texto y plantilla. La preferencia del envío tiene prioridad. El cambio surte efecto en el próximo envío y un `ConfigValue[bool]{}` restaura el valor del motor. Las respuestas de OpenWA 0.30.2 se siguen leyendo con `EffectiveSessionConfig.LinkPreview` en `nil`. Consultar las [notas de OpenWA v0.30.3](https://github.com/rmyndharis/OpenWA/releases/tag/v0.30.3).
 

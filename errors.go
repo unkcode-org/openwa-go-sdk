@@ -3,6 +3,7 @@ package openwa
 import (
 	"errors"
 	"fmt"
+	"net/http"
 )
 
 var (
@@ -54,7 +55,12 @@ func sendError(err error, dispatched bool) error {
 	}
 	var apiErr *APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode >= 400 && apiErr.StatusCode < 500 && apiErr.StatusCode != 408 {
-		return err
+		// OpenWA can return 409 after a send whose first attempt already ran.
+		// Only the documented page-reload code proves a pre-send refusal;
+		// missing, unreadable or unknown codes must remain conservative.
+		if apiErr.StatusCode != http.StatusConflict || apiErr.Code == "ENGINE_PAGE_RELOADING" {
+			return err
+		}
 	}
 	return &SendError{cause: err}
 }

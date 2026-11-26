@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.1 — 2026-11-26
+
+- Pin the OpenWA 0.32.1 contract without adding operations or public fields.
+- Preserve unknown send outcomes for HTTP 409, except the documented pre-send ENGINE_PAGE_RELOADING refusal; retain APIError through wrapping.
+- Document unloaded-session stop persistence and server migration requirements.
+
 ## v0.6.0 — 2026-11-15
 
 - Pin the OpenWA 0.30.3 contract and expose the session-level link preview default on create, read and update.

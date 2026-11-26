@@ -51,7 +51,7 @@ func TestAPIRejectionsAreBoundedAndRedacted(t *testing.T) {
 			if !errors.As(err, &apiErr) || apiErr.StatusCode != status || apiErr.Code != "SESSION_NOT_READY" || apiErr.RetryAfter != "7" {
 				t.Fatalf("err=%v", err)
 			}
-			if errors.Is(err, ErrOutcomeUnknown) != (status >= 500 || status == 408) {
+			if errors.Is(err, ErrOutcomeUnknown) != (status >= 500 || status == 408 || status == 409) {
 				t.Fatalf("wrong outcome: %v", err)
 			}
 			if strings.Contains(err.Error(), "test-secret") || strings.Contains(err.Error(), "private-") {
@@ -218,4 +218,48 @@ type contextReader struct{ ctx context.Context }
 func (r contextReader) Read([]byte) (int, error) {
 	<-r.ctx.Done()
 	return 0, r.ctx.Err()
+}
+
+// Exercise real HTTP responses, including diagnostics the transport cannot parse.
+func testSendConflictOutcomes(t *testing.T, send func(*Client) error) {
+	t.Helper()
+	for _, tc := range []struct {
+		name, body, code string
+		unknown          bool
+	}{
+		{"uncoded", `{"message":"private-message may or may not have been sent"}`, "", true},
+		{"outcome_unknown", `{"code":"IDEMPOTENCY_OUTCOME_UNKNOWN"}`, "IDEMPOTENCY_OUTCOME_UNKNOWN", true},
+		{"future_code", `{"code":"FUTURE_CONFLICT"}`, "FUTURE_CONFLICT", true},
+		{"malformed", `{`, "", true},
+		{"oversized", strings.Repeat("x", 513), "", true},
+		{"reloading", `{"code":"ENGINE_PAGE_RELOADING","retryAfterSeconds":5}`, "ENGINE_PAGE_RELOADING", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var attempts atomic.Int32
+			c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				attempts.Add(1)
+				w.WriteHeader(http.StatusConflict)
+				fmt.Fprint(w, tc.body)
+			}, func(cfg *Config) { cfg.MaxResponseBytes = 512 })
+			err := send(c)
+			wrapped := fmt.Errorf("application send: %w", err)
+			if errors.Is(wrapped, ErrOutcomeUnknown) != tc.unknown {
+				t.Fatalf("wrong outcome: %v", wrapped)
+			}
+			var apiErr *APIError
+			if !errors.As(wrapped, &apiErr) || apiErr.StatusCode != http.StatusConflict || apiErr.Code != tc.code {
+				t.Fatalf("lost API error: %v", wrapped)
+			}
+			var sendErr *SendError
+			if errors.As(wrapped, &sendErr) != tc.unknown {
+				t.Fatal("wrong send error type")
+			}
+			if strings.Contains(wrapped.Error(), "private-message") {
+				t.Fatal("upstream text leaked")
+			}
+			if attempts.Load() != 1 {
+				t.Fatal("automatic retry")
+			}
+		})
+	}
 }

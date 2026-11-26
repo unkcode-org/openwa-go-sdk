@@ -56,3 +56,10 @@ func TestSendImageValidationAndUncertainOutcome(t *testing.T) {
 		t.Fatalf("uncertain outcome: %v", err)
 	}
 }
+
+func TestSendImageConflictOutcomes(t *testing.T) {
+	testSendConflictOutcomes(t, func(c *Client) error {
+		_, err := c.SendImage(context.Background(), "session-1", ImageMessage{ChatID: "123@c.us", URL: "https://example.com/image.png"})
+		return err
+	})
+}

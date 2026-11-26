@@ -86,3 +86,10 @@ func TestRequestLimitIsDefinitiveLocalFailure(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestSendTextConflictOutcomes(t *testing.T) {
+	testSendConflictOutcomes(t, func(c *Client) error {
+		_, err := c.SendText(context.Background(), "session-1", TextMessage{ChatID: "123@c.us", Text: "hello"})
+		return err
+	})
+}
