@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.2 — 2026-12-03
+
+- Pin the exact OpenWA 0.35.0 contract; existing SDK operations retain their wire shapes and public signatures.
+- Verify canonical number lookup results and impossible-number responses with local fixtures.
+- Document resolved chat IDs, allowedChats, withdrawn webhooks, capability restrictions and stricter identifiers after the server upgrade.
+- Preserve conservative unknown send outcomes, including HTTP 503, without automatic retries.
+
 ## v0.6.1 — 2026-11-26
 
 - Pin the OpenWA 0.32.1 contract without adding operations or public fields.

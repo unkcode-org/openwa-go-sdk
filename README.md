@@ -1,9 +1,9 @@
 # OpenWA Go SDK
 
-Cliente HTTP Go para el contrato OpenWA `0.32.1`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
+Cliente HTTP Go para el contrato OpenWA `0.35.0`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
 
 ```sh
-go get github.com/unkcode-org/openwa-go-sdk@v0.6.1
+go get github.com/unkcode-org/openwa-go-sdk@v0.6.2
 ```
 
 Si el repositorio es privado, el consumidor necesita acceso Git y una configuración
@@ -76,7 +76,7 @@ result, err := client.SendDocument(ctx, sessionID, openwa.DocumentMessage{
 })
 ```
 
-`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.30.3 devuelve ese ID en formato `<phone>@c.us` en ambos motores.
+`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.35.0 devuelve ese ID en formato `<phone>@c.us` en ambos motores. `Number` conserva la consulta original; usar `WhatsAppID` como destino, porque WhatsApp puede resolver otros dígitos.
 
 ### Imágenes y webhooks
 
@@ -151,10 +151,10 @@ Para cada cliente/ambiente, persistir la identidad de su sesión. Las claves res
 
 ## Contrato fijado
 
-- Fuente: [OpenWA v0.32.1 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.32.1/openapi.json).
-- Versión declarada: `0.32.1`.
+- Fuente: [OpenWA v0.35.0 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.35.0/openapi.json).
+- Versión declarada: `0.35.0`.
 - Copia exacta: `testdata/openapi.json`.
-- SHA-256: `636af03ee1e4c430e5b4f08ad0a2deb3e3cc59330febe29a71160ade2299c37b`.
+- SHA-256: `22afb21ade328124a85af070ddf971eed74cff758c2ba34c2f3fec29e6684837`.
 
 Los tests verifican el hash y los nombres de campos/operaciones soportados. No representan una prueba contra una instancia real ni garantizan compatibilidad con otras versiones.
 
@@ -255,6 +255,20 @@ La aplicación debe:
 
 Ni Run ni Reconcile llaman a métodos de envío. El cambio no altera la política
 sin reintentos automáticos de mensajes.
+
+## Compatibilidad con OpenWA 0.35.0 (v0.6.2)
+
+El contrato fijado se actualiza de 0.32.1 a 0.35.0 para las operaciones existentes. Sus campos, tipos y respuestas conservan la estructura compatible; no se requieren cambios en las firmas públicas. La nueva operación de álbumes del gateway no está expuesta por este SDK.
+
+La compatibilidad de las estructuras no elimina los cambios de comportamiento del servidor:
+
+- Desde 0.33.0, un envío puede almacenarse bajo el número resuelto por WhatsApp o un `@lid`. Usar el `WhatsAppID` que devuelve `CheckNumber` para el destino y revisar `allowedChats` e historial: una clave limitada a la otra escritura del número puede dejar de ver sus envíos. Las filas anteriores conservan su chat ID.
+- Desde 0.33.0, un webhook pendiente de un mensaje revocado puede retirarse sin POST; si el mensaje se elimina por API puede llevar un placeholder. La aplicación conserva la responsabilidad de persistencia y conciliación.
+- Las claves pueden denegar capacidades mediante `deniedPermissions`: incluso una clave ADMIN puede recibir 403. Crear sesiones con proxy requiere ADMIN y permiso `sessions:proxy`; configurar sesiones requiere `sessions:config`. El SDK devuelve `APIError` y no modifica los permisos.
+- En 0.35.0 se endurece la validación de identificadores y menciones (incluidos números que empiezan por 0 o 10 o superan 20 dígitos). whatsapp-web.js responde `exists: false` al consultar números imposibles con código de país; un fallo de consulta sigue siendo un error. Proporcionar números con código de país y usar el ID canónico devuelto, sin reconstruirlo desde `Number`.
+- Los HTTP 503 de envío siguen siendo conservadoramente `ErrOutcomeUnknown`: aunque el gateway documenta rechazos de base de datos previos al envío, el estado HTTP por sí solo no demuestra que no se haya enviado. No hay reintentos automáticos.
+
+Esta versión adapta el cliente; no migra datos ni verifica la versión efectiva del servidor. El primer arranque de 0.33.0 crea un índice bloqueante en PostgreSQL. Revisar las [notas de 0.33.0](https://github.com/rmyndharis/OpenWA/releases/tag/v0.33.0) y [0.35.0](https://github.com/rmyndharis/OpenWA/releases/tag/v0.35.0) al conciliar el servidor ya actualizado con los alcances y datos de la aplicación.
 
 ## Compatibilidad con OpenWA 0.32.1 (v0.6.1)
 
