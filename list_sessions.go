@@ -16,6 +16,9 @@ func (c *Client) ListSessions(ctx context.Context, options *ListSessionsOptions)
 		if options.Limit < 0 || options.Limit > 1000 || options.Offset < 0 {
 			return nil, ErrInvalidInput
 		}
+		if options.Name != "" {
+			query.Set("name", options.Name)
+		}
 		if options.Limit != 0 {
 			query.Set("limit", strconv.Itoa(options.Limit))
 		}

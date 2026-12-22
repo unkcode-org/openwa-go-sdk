@@ -11,15 +11,17 @@ func (v ConfigValue[T]) MarshalJSON() ([]byte, error) { return json.Marshal(v.Va
 // SessionConfigPatch merges supplied fields. A nonnil ConfigValue with nil Value
 // restores the gateway default. Reconnect changes apply on the next start.
 type SessionConfigPatch struct {
-	LinkPreview          *ConfigValue[bool] `json:"linkPreview,omitempty"`
-	AutoRejectCalls      *ConfigValue[bool] `json:"autoRejectCalls,omitempty"`
-	MaxReconnectAttempts *ConfigValue[int]  `json:"maxReconnectAttempts,omitempty"`
-	ReconnectBaseDelay   *ConfigValue[int]  `json:"reconnectBaseDelay,omitempty"`
+	QuietHours           *ConfigValue[QuietHours] `json:"quietHours,omitempty"`
+	LinkPreview          *ConfigValue[bool]       `json:"linkPreview,omitempty"`
+	AutoRejectCalls      *ConfigValue[bool]       `json:"autoRejectCalls,omitempty"`
+	MaxReconnectAttempts *ConfigValue[int]        `json:"maxReconnectAttempts,omitempty"`
+	ReconnectBaseDelay   *ConfigValue[int]        `json:"reconnectBaseDelay,omitempty"`
 }
 
 // EffectiveSessionConfig is the gateway's current tunable configuration.
 // Nil MaxReconnectAttempts means unlimited; zero disables reconnection.
 type EffectiveSessionConfig struct {
+	QuietHours *QuietHours `json:"quietHours"`
 	// Nil LinkPreview means the gateway uses the engine default.
 	LinkPreview          *bool `json:"linkPreview"`
 	AutoRejectCalls      bool  `json:"autoRejectCalls"`
@@ -29,6 +31,7 @@ type EffectiveSessionConfig struct {
 
 func decodeSessionConfig(raw json.RawMessage) (*EffectiveSessionConfig, error) {
 	var wire struct {
+		QuietHours           *QuietHours     `json:"quietHours"`
 		LinkPreview          *bool           `json:"linkPreview"`
 		AutoRejectCalls      *bool           `json:"autoRejectCalls"`
 		MaxReconnectAttempts json.RawMessage `json:"maxReconnectAttempts"`
@@ -42,6 +45,7 @@ func decodeSessionConfig(raw json.RawMessage) (*EffectiveSessionConfig, error) {
 		return nil, ErrInvalidResponse
 	}
 	return &EffectiveSessionConfig{
+		QuietHours:           wire.QuietHours,
 		AutoRejectCalls:      *wire.AutoRejectCalls,
 		MaxReconnectAttempts: cap,
 		ReconnectBaseDelay:   *wire.ReconnectBaseDelay,
