@@ -93,3 +93,15 @@ func TestSendTextConflictOutcomes(t *testing.T) {
 		return err
 	})
 }
+
+func TestSendPacingLimited(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(429)
+		fmt.Fprint(w, `{"code":"SEND_PACING_LIMITED","reason":"quiet_hours","retryAfterSeconds":60}`)
+	})
+	_, err := c.SendText(context.Background(), "session-1", TextMessage{ChatID: "549351@c.us", Text: "test"})
+	var api *APIError
+	if !errors.As(err, &api) || errors.Is(err, ErrOutcomeUnknown) || api.Code != "SEND_PACING_LIMITED" || api.Reason != "quiet_hours" || api.RetryAfterSeconds == nil || *api.RetryAfterSeconds != 60 || strings.Contains(err.Error(), "quiet_hours") {
+		t.Fatal(err)
+	}
+}

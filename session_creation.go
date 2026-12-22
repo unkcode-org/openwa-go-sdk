@@ -9,6 +9,7 @@ type CreateSessionInput struct {
 }
 
 type SessionConfig struct {
+	QuietHours *QuietHours `json:"quietHours,omitempty"`
 	// LinkPreview sets the default for text and template sends without a request-level preference.
 	LinkPreview          *bool `json:"linkPreview,omitempty"`
 	AutoRejectCalls      *bool `json:"autoRejectCalls,omitempty"`
@@ -19,6 +20,7 @@ type SessionConfig struct {
 type ListSessionsOptions struct {
 	Limit  int
 	Offset int
+	Name   string // Exact, case-sensitive match. Empty omits the filter.
 }
 
 // ProxyType is the gateway's per-session egress proxy protocol.

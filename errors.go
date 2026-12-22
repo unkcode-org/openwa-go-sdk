@@ -24,9 +24,11 @@ var (
 // Code is untrusted upstream data; do not log it without sanitization.
 // Error deliberately omits the upstream body, message, code, URL and credentials.
 type APIError struct {
-	StatusCode int
-	Code       string
-	RetryAfter string
+	StatusCode        int
+	Code              string
+	RetryAfter        string
+	Reason            string // Untrusted pacing rule, when provided.
+	RetryAfterSeconds *int
 }
 
 func (e *APIError) Error() string {

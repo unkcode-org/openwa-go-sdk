@@ -94,3 +94,29 @@ func TestPinnedContractAndSupportedWireTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestWebhookEventsContract(t *testing.T) {
+	data, err := os.ReadFile("testdata/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]struct {
+					MaxItems int
+					Items    struct{ Enum []string }
+				}
+			}
+		}
+	}
+	if err = json.Unmarshal(data, &spec); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"CreateWebhookDto", "UpdateWebhookDto"} {
+		events := spec.Components.Schemas[name].Properties["events"]
+		if events.MaxItems != 28 || len(events.Items.Enum) != 28 || !validWebhookOptions(events.Items.Enum, "", nil) || validWebhookOptions(append(events.Items.Enum, "chat.update"), "", nil) || validWebhookOptions([]string{"invalid"}, "", nil) {
+			t.Error(name)
+		}
+	}
+}

@@ -76,10 +76,20 @@ func (c *Client) doJSONQuery(ctx context.Context, method string, segments []stri
 		apiErr := &APIError{StatusCode: resp.StatusCode, RetryAfter: boundedHeader(resp.Header.Get("Retry-After"))}
 		if readErr == nil && int64(len(body)) <= c.maxResponseBytes {
 			var envelope struct {
-				Code string `json:"code"`
+				Code    string          `json:"code"`
+				Reason  json.RawMessage `json:"reason"`
+				Seconds json.RawMessage `json:"retryAfterSeconds"`
 			}
 			if json.Unmarshal(body, &envelope) == nil && len(envelope.Code) <= 128 {
 				apiErr.Code = envelope.Code
+				var reason string
+				if json.Unmarshal(envelope.Reason, &reason) == nil && len(reason) <= 128 {
+					apiErr.Reason = reason
+				}
+				var seconds *int
+				if json.Unmarshal(envelope.Seconds, &seconds) == nil && seconds != nil && *seconds >= 0 {
+					apiErr.RetryAfterSeconds = seconds
+				}
 			}
 		}
 		// Keep the HTTP rejection even if its diagnostic body is unreadable or

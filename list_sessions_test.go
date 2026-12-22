@@ -46,3 +46,15 @@ func TestListSessionsValidatesPaginationAndResponse(t *testing.T) {
 		}
 	}
 }
+
+func TestListSessionsName(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery != "name=Team%26offset%3D1" {
+			t.Error("wrong name filter")
+		}
+		fmt.Fprint(w, "[]")
+	})
+	if _, err := c.ListSessions(context.Background(), &ListSessionsOptions{Name: "Team&offset=1"}); err != nil {
+		t.Fatal(err)
+	}
+}

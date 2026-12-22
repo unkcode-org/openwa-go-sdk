@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Pin OpenWA 0.41.3 at b3a02f4f99ad96997043925e41e765c9b4bc497f and document all 18 existing operations.
+- Support session quiet hours, exact session name filtering and explicit QR relinking. Existing starts omit relink.
+- Validate webhook subscriptions against the 28 supported events, including chat.update.
+- Expose bounded pacing reason and optional retry delay on APIError. Sends remain single-attempt.
+- Use keyed literals for extended session configuration, list options and API error structs.
+
 ## v0.6.2 — 2026-12-03
 
 - Pin the exact OpenWA 0.35.0 contract; existing SDK operations retain their wire shapes and public signatures.

@@ -1,6 +1,6 @@
 # OpenWA Go SDK
 
-Cliente HTTP Go para el contrato OpenWA `0.35.0`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
+Cliente HTTP Go para el contrato OpenWA `0.41.3`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
 
 ```sh
 go get github.com/unkcode-org/openwa-go-sdk@v0.6.2
@@ -76,7 +76,7 @@ result, err := client.SendDocument(ctx, sessionID, openwa.DocumentMessage{
 })
 ```
 
-`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.35.0 devuelve ese ID en formato `<phone>@c.us` en ambos motores. `Number` conserva la consulta original; usar `WhatsAppID` como destino, porque WhatsApp puede resolver otros dígitos.
+`Base64` contiene base64 estándar, sin prefijo data URL ni saltos de línea. Se requiere exactamente una fuente: `Base64` o `URL`. Las URLs las descarga el gateway, por lo que el límite local de bytes de documento solo aplica a base64. Restringir URLs admitidas por la aplicación para evitar SSRF en el gateway; preferir base64 para archivos privados. El SDK no normaliza teléfonos por país: usar el ID de `CheckNumber`. OpenWA 0.41.3 devuelve ese ID en formato `<phone>@c.us` en ambos motores. `Number` conserva la consulta original; usar `WhatsAppID` como destino, porque WhatsApp puede resolver otros dígitos.
 
 ### Imágenes y webhooks
 
@@ -151,12 +151,39 @@ Para cada cliente/ambiente, persistir la identidad de su sesión. Las claves res
 
 ## Contrato fijado
 
-- Fuente: [OpenWA v0.35.0 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/v0.35.0/openapi.json).
-- Versión declarada: `0.35.0`.
+- Fuente: [OpenWA v0.41.3 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/b3a02f4f99ad96997043925e41e765c9b4bc497f/openapi.json).
+- Versión declarada: `0.41.3`.
 - Copia exacta: `testdata/openapi.json`.
-- SHA-256: `22afb21ade328124a85af070ddf971eed74cff758c2ba34c2f3fec29e6684837`.
+- SHA-256: `7145ca174f47ac0aad22aba1c1b047521901f63a0223dd0827f8bd7d8ba5cdf7`.
 
 Los tests verifican el hash y los nombres de campos/operaciones soportados. No representan una prueba contra una instancia real ni garantizan compatibilidad con otras versiones.
+
+### Auditoría de 0.35.0 a 0.41.3
+
+Se compararon rutas, parámetros, cuerpos, respuestas y esquemas referenciados de las 18 operaciones. Todas conservan verbo, ruta y estado de éxito. Las rutas son relativas a `/api/sessions` y `{s}` representa `{sessionId}`.
+
+| Métodos | Ruta y éxito | Resultado |
+|---|---|---|
+| CreateSession | POST 201 | `config` admite `quietHours`. Sigue devolviendo una sesión. |
+| ListSessions | GET 200 | Lista paginada. Además de `limit` y `offset`, el SDK expone el filtro existente `Name` por coincidencia exacta, sensible a mayúsculas. Vacío omite el filtro. |
+| GetSession, DeleteSession | GET 200, DELETE 204 `/{s}` | Lectura sin cambios. El borrado puede devolver 421 y aclara casos de 503. |
+| StartSession | POST 200 `/{s}/start` | Nuevo parámetro opcional `relink`. Se amplían los errores 400, 409 y 503 y se agrega 421. |
+| StopSession, LogoutSession | POST 200 `/{s}/stop`, `/{s}/logout` | Misma respuesta de sesión. Se aclara el 503 al detener. |
+| RequestPairingCode, GetQRCode | POST 201 `/{s}/pairing-code`, GET 200 `/{s}/qr` | Sin cambios de parámetros, cuerpos ni respuestas. |
+| GetSessionConfig, UpdateSessionConfig | GET y PATCH 200 `/{s}/config` | Nueva propiedad `quietHours` en la respuesta y el parche. |
+| CheckNumber | GET 200 `/{s}/contacts/check/{number}` | El gateway aclara el 400 para agentes distintos de .0. Se conserva la consulta original y se propaga el error. |
+| SendText, SendDocument, SendImage | POST 201 `/{s}/messages/send-{text,document,image}` | Mismos cuerpos y resultados. Cambia la descripción de cuándo se libera la clave opcional de idempotencia. El SDK sigue sin enviarla. |
+| ListWebhooks, CreateWebhook, UpdateWebhook | GET 200 y POST 201 `/{s}/webhooks`, PUT 200 `/{s}/webhooks/{id}` | Se suma `chat.update`. Las escrituras validan los 28 nombres admitidos y aceptan de 1 a 28 elementos si se especifican. |
+
+`StartSession` y el supervisor nunca solicitan revinculación. Si las credenciales están en otro nodo y se decide iniciar un QR nuevo, usar explícitamente `StartSessionWithOptions(ctx, id, openwa.StartSessionOptions{Relink: true})`. Los errores de nodo se devuelven como `APIError`.
+
+En `SessionConfig`, usar `QuietHours: &openwa.QuietHours{Start: 22, End: 7, TimeZone: "America/Argentina/Cordoba"}`. Las horas van de 0 a 23, deben ser distintas y el final es exclusivo. La zona opcional se valida con la base IANA local de Go. Si se omite, el gateway usa su configuración o UTC.
+
+En `SessionConfigPatch`, omitir el campo conserva la configuración. Para desactivar la ventana enviar `&openwa.ConfigValue[openwa.QuietHours]{Value: &openwa.QuietHours{Disabled: true}}` y para heredar la global enviar `&openwa.ConfigValue[openwa.QuietHours]{}`. En la respuesta, `nil` indica herencia. Por compatibilidad se acepta también la ausencia del campo en servidores anteriores.
+
+El esquema de errores y la configuración describen HTTP 429 `SEND_PACING_LIMITED` aunque los tres envíos no lo enumeran individualmente. Consultar `APIError.Reason` y `APIError.RetryAfterSeconds` (opcional) sin registrar datos del servidor. Los resultados ambiguos siguen identificándose con `ErrOutcomeUnknown`, incluso ante 503.
+
+Las firmas existentes se mantienen. Usar literales con campos nombrados en las estructuras ampliadas para evitar errores de compilación al actualizar.
 
 ## Desarrollo
 

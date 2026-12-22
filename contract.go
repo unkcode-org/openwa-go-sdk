@@ -2,7 +2,7 @@ package openwa
 
 const (
 	// ContractVersion is the API version declared by the pinned OpenAPI snapshot.
-	ContractVersion = "0.35.0"
+	ContractVersion = "0.41.3"
 	// ContractSHA256 identifies testdata/openapi.json byte for byte.
-	ContractSHA256 = "22afb21ade328124a85af070ddf971eed74cff758c2ba34c2f3fec29e6684837"
+	ContractSHA256 = "7145ca174f47ac0aad22aba1c1b047521901f63a0223dd0827f8bd7d8ba5cdf7"
 )
