@@ -17,7 +17,7 @@ type Client struct {
 	maxDocumentBytes int64
 }
 
-// NewClient validates configuration without making any network requests.
+// NewClient validates configuration locally without performing network I/O.
 func NewClient(cfg Config) (*Client, error) {
 	u, err := url.Parse(strings.TrimSpace(cfg.BaseURL))
 	if err != nil || u == nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
