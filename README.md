@@ -1,6 +1,6 @@
 # OpenWA Go SDK
 
-Cliente HTTP Go para el contrato OpenWA `0.41.3`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
+Cliente HTTP Go para el contrato OpenWA `0.41.4`. Reutilizable entre proyectos, sin dependencias externas y compatible con Go 1.22 o posterior.
 
 ```sh
 go get github.com/unkcode-org/openwa-go-sdk@v0.6.2
@@ -151,12 +151,18 @@ Para cada cliente/ambiente, persistir la identidad de su sesión. Las claves res
 
 ## Contrato fijado
 
-- Fuente: [OpenWA v0.41.3 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/b3a02f4f99ad96997043925e41e765c9b4bc497f/openapi.json).
-- Versión declarada: `0.41.3`.
+- Fuente: [OpenWA v0.41.4 OpenAPI](https://github.com/rmyndharis/OpenWA/blob/6f4f61f07a2200af8f84a2956090c6ba618e689d/openapi.json).
+- Versión declarada: `0.41.4`.
 - Copia exacta: `testdata/openapi.json`.
-- SHA-256: `7145ca174f47ac0aad22aba1c1b047521901f63a0223dd0827f8bd7d8ba5cdf7`.
+- SHA-256: `ded75ab0858d74fb97e36388b89aba7b08a0bdcdb4e325e6fe05c769ee6ceae8`.
 
 Los tests verifican el hash y los nombres de campos/operaciones soportados. No representan una prueba contra una instancia real ni garantizan compatibilidad con otras versiones.
+
+### Compatibilidad con OpenWA 0.41.4 (v0.7.0)
+
+Desde el contrato 0.41.3 ya integrado en main, el OpenAPI solo cambia la versión y tres descripciones; conserva rutas, parámetros, tipos y respuestas. No requiere cambios adicionales en las operaciones del SDK. En ambos motores, un documento enviado por URL sin `Filename` usa el último componente de la ruta como nombre; especificarlo permite controlar el nombre recibido. OpenWA 0.41.4 también corrige la clasificación de un envío interrumpido como resultado incierto. El SDK conserva `ErrOutcomeUnknown` y no reintenta envíos. Consultar las [notas de 0.41.4](https://github.com/rmyndharis/OpenWA/releases/tag/v0.41.4).
+
+Esta publicación incluye las funciones previamente integradas para 0.41.3 descritas debajo. Al actualizar desde v0.6.2, usar campos nombrados en las estructuras ampliadas. La actualización del servidor desde 0.35.0 requiere revisar las [migraciones y cambios de comportamiento de 0.40.0](https://github.com/rmyndharis/OpenWA/releases/tag/v0.40.0), incluidos inicio y eliminación de sesiones en HA.
 
 ### Auditoría de 0.35.0 a 0.41.3
 
